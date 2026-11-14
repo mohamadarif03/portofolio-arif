@@ -118,6 +118,30 @@ export const CERTIFICATES: Certificate[] = [
 
   // ── ACHIEVEMENTS & COMPETITIONS ──────────────────────────────────────────
   {
+    title: "Juara 2 Software Development - IT Convert 2026",
+    issuer: "HIMASIF Universitas Jember",
+    image: "/certificate/achivement/it_convert_2026.webp",
+    category: "Achievement",
+    date: "30 September 2026",
+    credentialId: "5594VA/DST/UN25.B15/KM/2026",
+    skills: ["Software Development", "System Architecture", "Full-Stack Development", "Competitive Programming"],
+    description:
+      "Meraih Juara 2 Bidang Software Development dalam ajang IT Convert 2026 bertema 'Pengembangan Daya Saing serta Kreasi dan Inovasi Mahasiswa di bidang TI se-Indonesia' yang diselenggarakan oleh Himpunan Mahasiswa Sistem Informasi (HIMASIF) Fakultas Ilmu Komputer Universitas Jember.",
+    level: "Nasional",
+  },
+  {
+    title: "Juara 1 Digital Media Learning - IT FEST 2026",
+    issuer: "KBMDSI FILKOM Universitas Brawijaya",
+    image: "/certificate/achivement/it_fest_2026.webp",
+    category: "Achievement",
+    date: "29 Agustus 2026",
+    credentialId: "1487/STF/e/IT-FEST/KP/KBMDSI-FILKOM-UB/X/2026",
+    skills: ["Digital Media Learning", "Interactive Media", "Educational Technology", "UI/UX Design"],
+    description:
+      "Meraih Juara 1 Lomba Digital Media Learning pada kompetisi IT FEST 2026 bertema 'Advancing National Innovation through Digital Excellence' yang diselenggarakan oleh Keluarga Besar Mahasiswa Departemen Sistem Informasi (KBMDSI) Fakultas Ilmu Komputer Universitas Brawijaya.",
+    level: "Nasional",
+  },
+  {
     title: "Juara 1 Web Development Competition - JKB Festival 2026",
     issuer: "HIMATRIS Politeknik Negeri Cilacap",
     image: "/certificate/achivement/jkb_fest.webp",
