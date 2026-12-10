@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, useScroll, useMotionValueEvent } from "motion/react";
 import { ThemeToggle } from "@/components/ui/circular-theme-reveal";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ const NAV_LINKS = [
 ];
 
 export default function SiteNavbar() {
+  const pathname = usePathname() ?? "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -22,6 +24,18 @@ export default function SiteNavbar() {
   useMotionValueEvent(scrollY, "change", (latest) => {
     setScrolled(latest > 80);
   });
+
+  const isLinkActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/projects") {
+      return (
+        pathname === "/projects" ||
+        pathname.startsWith("/projects/") ||
+        pathname.startsWith("/project/")
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <div className="fixed top-0 inset-x-0 z-50 flex justify-center">
@@ -56,20 +70,24 @@ export default function SiteNavbar() {
         {/* Desktop Links */}
         <div className="hidden md:flex items-center gap-8">
           <ul className="flex gap-8 text-[15px] font-medium text-text-secondary items-center">
-            {NAV_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={
-                    link.href === "/"
-                      ? "text-accent hover:text-accent-hover transition-colors"
-                      : "hover:text-text-primary transition-colors"
-                  }
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = isLinkActive(link.href);
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={
+                      active
+                        ? "text-accent hover:text-accent-hover transition-colors"
+                        : "hover:text-text-primary transition-colors"
+                    }
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           <ThemeToggle />
         </div>
@@ -98,20 +116,24 @@ export default function SiteNavbar() {
             className="md:hidden absolute top-full left-0 w-full bg-bg-secondary/95 backdrop-blur-lg border border-border border-t-0 py-6 px-8 shadow-2xl z-30 flex flex-col gap-4 text-base font-medium"
             style={{ borderRadius: scrolled ? "0 0 24px 24px" : "0" }}
           >
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className={
-                  link.href === "/"
-                    ? "text-accent py-2 transition-colors min-h-[44px] flex items-center"
-                    : "text-text-secondary hover:text-text-primary py-2 transition-colors min-h-[44px] flex items-center"
-                }
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = isLinkActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={
+                    active
+                      ? "text-accent py-2 transition-colors min-h-[44px] flex items-center"
+                      : "text-text-secondary hover:text-text-primary py-2 transition-colors min-h-[44px] flex items-center"
+                  }
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </motion.div>
         )}
       </motion.nav>

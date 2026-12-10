@@ -2,21 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useTransform, animate, useInView, useScroll, useMotionValueEvent } from "framer-motion";
 import ArrowFillButton from "@/components/ui/arrow-fill-button";
 import PageMascot from "@/components/PageMascot";
-import { ThemeToggle } from "@/components/ui/circular-theme-reveal";
-import { Testimonial } from "@/components/ui/design-testimonial";
-import ProjectsSection from "@/components/ProjectsSection";
-import PanoramicSpreadHero from "@/components/ui/panoramic-spread-hero";
 import KineticGrid from "@/components/ui/kinetic-grid";
-import GithubSkylineSection from "@/components/GithubSkylineSection";
-import CinematicFooter from "@/components/ui/motion-footer";
 import SiteNavbar from "@/components/SiteNavbar";
 import { SiReact, SiNextdotjs, SiPython, SiTypescript, SiNodedotjs, SiTailwindcss, SiPostgresql, SiFramer, SiGit, SiPandas } from "react-icons/si";
-import { FaGithub, FaLinkedin, FaInstagram, FaEnvelope, FaGlobe } from "react-icons/fa";
+import { FaGithub, FaLinkedin, FaInstagram, FaEnvelope } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+
+const Testimonial = dynamic(() => import("@/components/ui/design-testimonial"));
+const ProjectsSection = dynamic(() => import("@/components/ProjectsSection"));
+const PanoramicSpreadHero = dynamic(() => import("@/components/ui/panoramic-spread-hero"));
+const GithubSkylineSection = dynamic(() => import("@/components/GithubSkylineSection"));
+const CinematicFooter = dynamic(() => import("@/components/ui/motion-footer"));
 
 const SKILLS = [
   { name: 'React', icon: SiReact },
@@ -298,7 +299,7 @@ export default function Home() {
           >
             <StatItem value={3} label={<>Years<br/>Experience</>} orientation="vertical" />
             <StatItem value={15} label={<>Projects<br/>Completed</>} orientation="vertical" />
-            <StatItem value={22} label={<>Certificates<br/>Achieved</>} orientation="vertical" />
+            <StatItem value={23} label={<>Certificates<br/>Achieved</>} orientation="vertical" />
           </motion.div>
         </div>
 
@@ -314,7 +315,7 @@ export default function Home() {
         <motion.div variants={statsContainerVariants} className="hidden lg:flex absolute left-8 md:left-16 lg:left-24 top-1/2 -translate-y-1/2 flex-col gap-10 z-10 pointer-events-auto">
           <StatItem value={3} label={<>Years<br/>Experience</>} />
           <StatItem value={15} label={<>Projects<br/>Completed</>} />
-          <StatItem value={22} label={<>Certificates<br/>Achieved</>} />
+          <StatItem value={23} label={<>Certificates<br/>Achieved</>} />
         </motion.div>
 
         {/* 7b. Desktop Right Text (lg+) */}
@@ -437,6 +438,7 @@ export default function Home() {
                   src="/photo.webp" 
                   alt="Mohamad Arif"
                   fill
+                  sizes="(max-width: 768px) 100vw, 440px"
                   className="object-cover grayscale hover:grayscale-[40%] transition-all duration-[400ms] ease-out"
                 />
               </motion.div>

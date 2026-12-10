@@ -342,6 +342,7 @@ export default function AboutPage() {
                 alt="Mohamad Arif"
                 fill
                 priority
+                sizes="(max-width: 1024px) 100vw, 440px"
                 className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
             </motion.div>

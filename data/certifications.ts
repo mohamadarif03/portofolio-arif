@@ -118,6 +118,18 @@ export const CERTIFICATES: Certificate[] = [
 
   // ── ACHIEVEMENTS & COMPETITIONS ──────────────────────────────────────────
   {
+    title: "Juara 2 Web Development - GTNIC 2026",
+    issuer: "Garda Tech",
+    image: "/certificate/achivement/gtnic_2026.webp",
+    category: "Achievement",
+    date: "14 November 2026",
+    credentialId: "018/STF/JUA/GTNIC/GARDA-TECH/XI/2026",
+    skills: ["Web Development", "UI/UX Design", "Full-Stack Development", "Technology Innovation"],
+    description:
+      "Meraih Juara 2 Web Development pada Garda Tech National Innovation Competition (GTNIC) 2026 bertema 'Innovation for a Better Future' atas kontribusi kreativitas, inovasi, dan kompetensi di bidang teknologi digital.",
+    level: "Nasional",
+  },
+  {
     title: "Juara 2 Software Development - IT Convert 2026",
     issuer: "HIMASIF Universitas Jember",
     image: "/certificate/achivement/it_convert_2026.webp",

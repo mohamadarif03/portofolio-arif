@@ -59,13 +59,19 @@ export default function KineticGrid({
   className?: string;
   globalColor?: "default" | "monochrome";
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bgCacheRef = useRef<HTMLCanvasElement | null>(null);
+  const bgCacheMetaRef = useRef<{ w: number; h: number; isLight: boolean } | null>(null);
 
   const mouseRef = useRef<Point>({ x: -9999, y: -9999 });
   const targetMouseRef = useRef<Point>({ x: -9999, y: -9999 });
   const ripplesRef = useRef<Ripple[]>([]);
   const rafRef = useRef<number>(0);
   const sizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const rectRef = useRef<DOMRect | null>(null);
+  const isVisibleRef = useRef(true);
+  const reducedMotionRef = useRef(false);
 
   const isLightRef = useRef(false);
 
@@ -202,18 +208,38 @@ export default function KineticGrid({
 
       ctx.clearRect(0, 0, W, H);
 
-      // Background
-      ctx.fillStyle = theme.bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Static background dot texture
-      ctx.fillStyle = theme.dots;
-      for (let x = DOT_SPACING / 2; x < W; x += DOT_SPACING) {
-        for (let y = DOT_SPACING / 2; y < H; y += DOT_SPACING) {
-          ctx.beginPath();
-          ctx.arc(x, y, 0.7, 0, Math.PI * 2);
-          ctx.fill();
+      // Cached static background + dot matrix (rebuilt only on size or theme change)
+      const cacheMeta = bgCacheMetaRef.current;
+      if (
+        !bgCacheRef.current ||
+        !cacheMeta ||
+        cacheMeta.w !== W ||
+        cacheMeta.h !== H ||
+        cacheMeta.isLight !== isLight
+      ) {
+        const offscreen = bgCacheRef.current ?? document.createElement("canvas");
+        offscreen.width = W;
+        offscreen.height = H;
+        const octx = offscreen.getContext("2d");
+        if (octx) {
+          octx.fillStyle = theme.bg;
+          octx.fillRect(0, 0, W, H);
+          octx.fillStyle = theme.dots;
+          octx.beginPath();
+          for (let x = DOT_SPACING / 2; x < W; x += DOT_SPACING) {
+            for (let y = DOT_SPACING / 2; y < H; y += DOT_SPACING) {
+              octx.moveTo(x + 0.7, y);
+              octx.arc(x, y, 0.7, 0, Math.PI * 2);
+            }
+          }
+          octx.fill();
         }
+        bgCacheRef.current = offscreen;
+        bgCacheMetaRef.current = { w: W, h: H, isLight };
+      }
+
+      if (bgCacheRef.current) {
+        ctx.drawImage(bgCacheRef.current, 0, 0);
       }
 
       // Update ripples
@@ -254,23 +280,25 @@ export default function KineticGrid({
         }
       }
 
-      // ── Grid lines ────────────────────────────────────────────────────────
-      const drawSeg = (p1: Point, p2: Point, pr1: number, pr2: number) => {
-        const avg = (pr1 + pr2) / 2;
-        const t = avg * avg * (3 - 2 * avg); // smoothstep
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = lerpColor(theme.lineBase, theme.lineActive, t);
-        ctx.lineWidth = lerpN(0.8, 1.5, t);
-        ctx.stroke();
-      };
-
+      // ── Grid lines (batch inactive lines into 1 stroke call) ──────────────
       ctx.lineCap = "butt";
+      ctx.beginPath();
+      const activeSegments: Array<{ p1: Point; p2: Point; t: number }> = [];
+
+      const queueSegment = (p1: Point, p2: Point, pr1: number, pr2: number) => {
+        const avg = (pr1 + pr2) / 2;
+        if (avg <= 0.005) {
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+        } else {
+          const t = avg * avg * (3 - 2 * avg); // smoothstep
+          activeSegments.push({ p1, p2, t });
+        }
+      };
 
       for (let row = 0; row < rows; row++)
         for (let col = 0; col < cols - 1; col++)
-          drawSeg(
+          queueSegment(
             pts[row][col],
             pts[row][col + 1],
             prox[row][col],
@@ -279,50 +307,73 @@ export default function KineticGrid({
 
       for (let col = 0; col < cols; col++)
         for (let row = 0; row < rows - 1; row++)
-          drawSeg(
+          queueSegment(
             pts[row][col],
             pts[row + 1][col],
             prox[row][col],
             prox[row + 1][col],
           );
 
-      // ── Intersection nodes ────────────────────────────────────────────────
+      ctx.strokeStyle = `rgba(${theme.lineBase.r},${theme.lineBase.g},${theme.lineBase.b},${theme.lineBase.a})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      for (const seg of activeSegments) {
+        ctx.beginPath();
+        ctx.moveTo(seg.p1.x, seg.p1.y);
+        ctx.lineTo(seg.p2.x, seg.p2.y);
+        ctx.strokeStyle = lerpColor(theme.lineBase, theme.lineActive, seg.t);
+        ctx.lineWidth = lerpN(0.8, 1.5, seg.t);
+        ctx.stroke();
+      }
+
+      // ── Intersection nodes (batch inactive nodes into 1 fill call) ────────
+      ctx.beginPath();
+      const activeNodes: Array<{ p: Point; t: number; r: number }> = [];
+
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const p = pts[row][col];
           const pr = prox[row][col];
-          const t = pr * pr * (3 - 2 * pr); // smoothstep
-          const r = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t);
-
-          // Outer glow ring for active nodes
-          if (t > 0.3) {
-            const glowR = r + lerpN(0, 6, (t - 0.3) / 0.7);
-            const grd = ctx.createRadialGradient(
-              p.x,
-              p.y,
-              r * 0.5,
-              p.x,
-              p.y,
-              glowR,
-            );
-            grd.addColorStop(0, `rgba(${theme.glow},${(t * 0.3).toFixed(3)})`);
-            grd.addColorStop(1, `rgba(${theme.glow},0)`);
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
-            ctx.fillStyle = grd;
-            ctx.fill();
+          if (pr <= 0.005) {
+            ctx.moveTo(p.x + NODE_BASE_RADIUS, p.y);
+            ctx.arc(p.x, p.y, NODE_BASE_RADIUS, 0, Math.PI * 2);
+          } else {
+            const t = pr * pr * (3 - 2 * pr); // smoothstep
+            const r = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t);
+            activeNodes.push({ p, t, r });
           }
+        }
+      }
 
-          // Node fill
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-          ctx.fillStyle = lerpColor(
-            theme.nodeBase,
-            theme.nodeActive,
-            t,
+      ctx.fillStyle = `rgba(${theme.nodeBase.r},${theme.nodeBase.g},${theme.nodeBase.b},${theme.nodeBase.a})`;
+      ctx.fill();
+
+      for (const { p, t, r } of activeNodes) {
+        // Outer glow ring for active nodes
+        if (t > 0.3) {
+          const glowR = r + lerpN(0, 6, (t - 0.3) / 0.7);
+          const grd = ctx.createRadialGradient(
+            p.x,
+            p.y,
+            r * 0.5,
+            p.x,
+            p.y,
+            glowR,
           );
+          grd.addColorStop(0, `rgba(${theme.glow},${(t * 0.3).toFixed(3)})`);
+          grd.addColorStop(1, `rgba(${theme.glow},0)`);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+          ctx.fillStyle = grd;
           ctx.fill();
         }
+
+        // Node fill
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = lerpColor(theme.nodeBase, theme.nodeActive, t);
+        ctx.fill();
       }
 
       // ── Ripple rings ──────────────────────────────────────────────────────
@@ -339,30 +390,72 @@ export default function KineticGrid({
     [getWarpedPoint, globalColor],
   );
 
-  // ── Animation loop ──────────────────────────────────────────────────────────
+  // ── Animation loop (auto-pauses when idle, offscreen, or hidden) ─────────
 
   const animate = useCallback(
     (now: number) => {
+      rafRef.current = 0;
+      if (!isVisibleRef.current || document.hidden) return;
+
       const m = mouseRef.current;
       const t = targetMouseRef.current;
 
       m.x = lerpN(m.x, t.x, LERP_SPEED);
       m.y = lerpN(m.y, t.y, LERP_SPEED);
 
+      const settled =
+        Math.abs(m.x - t.x) < 0.05 &&
+        Math.abs(m.y - t.y) < 0.05 &&
+        ripplesRef.current.length === 0;
+
+      if (settled) {
+        m.x = t.x;
+        m.y = t.y;
+      }
+
       draw(now);
-      rafRef.current = requestAnimationFrame(animate);
+
+      if (!settled && !reducedMotionRef.current) {
+        rafRef.current = requestAnimationFrame(animate);
+      }
     },
     [draw],
   );
+
+  const scheduleFrame = useCallback(() => {
+    if (!rafRef.current && isVisibleRef.current && !document.hidden) {
+      rafRef.current = requestAnimationFrame(animate);
+    }
+  }, [animate]);
+
+  // Trigger a redraw when theme changes
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      scheduleFrame();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+    return () => observer.disconnect();
+  }, [scheduleFrame]);
 
   // ── Setup ───────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    reducedMotionRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const updateRect = () => {
+      rectRef.current = canvas.getBoundingClientRect();
+    };
 
     const setSize = () => {
       const rect = canvas.getBoundingClientRect();
+      rectRef.current = rect;
       const w = rect.width || window.innerWidth;
       const h = rect.height || window.innerHeight;
       canvas.width = w;
@@ -372,21 +465,55 @@ export default function KineticGrid({
         mouseRef.current = { x: -9999, y: -9999 };
         targetMouseRef.current = { x: -9999, y: -9999 };
       }
+      draw(performance.now());
     };
 
     setSize();
-    window.addEventListener("resize", setSize);
+    window.addEventListener("resize", setSize, { passive: true });
+    window.addEventListener("scroll", updateRect, { passive: true });
+
+    const intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          updateRect();
+          scheduleFrame();
+        } else if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = 0;
+        }
+      },
+      { threshold: 0 },
+    );
+    intersectionObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = 0;
+        }
+      } else {
+        scheduleFrame();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     const onMouseMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      targetMouseRef.current = { 
-        x: e.clientX - rect.left, 
-        y: e.clientY - rect.top 
+      if (!isVisibleRef.current || reducedMotionRef.current) return;
+      const rect = rectRef.current ?? canvas.getBoundingClientRect();
+      rectRef.current = rect;
+      targetMouseRef.current = {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
       };
+      scheduleFrame();
     };
 
     const onClick = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
+      if (!isVisibleRef.current || reducedMotionRef.current) return;
+      const rect = rectRef.current ?? canvas.getBoundingClientRect();
+      rectRef.current = rect;
       ripplesRef.current.push({
         x: e.clientX - rect.left,
         y: e.clientY - rect.top,
@@ -394,26 +521,31 @@ export default function KineticGrid({
         opacity: 1,
         born: performance.now(),
       });
+      scheduleFrame();
     };
 
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("click", onClick);
-    rafRef.current = requestAnimationFrame(animate);
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("click", onClick, { passive: true });
 
     return () => {
       window.removeEventListener("resize", setSize);
+      window.removeEventListener("scroll", updateRect);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("click", onClick);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      intersectionObserver.disconnect();
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
       }
     };
-  }, [animate]);
+  }, [animate, draw, scheduleFrame]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
     <div
+      ref={containerRef}
       className={cn(
         "relative w-full overflow-hidden",
         className,

@@ -17,10 +17,8 @@ if (typeof window !== "undefined") {
 // 1. THEME-ADAPTIVE INLINE STYLES
 // -------------------------------------------------------------------------
 const STYLES = `
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap');
-
 .cinematic-footer-wrapper {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   
   /* Dynamic Variables using standard shadcn/tailwind v4 tokens */
@@ -145,6 +143,7 @@ const MagneticButton = React.forwardRef<HTMLElement, MagneticButtonProps>(
 
     useEffect(() => {
       if (typeof window === "undefined") return;
+      if (!window.matchMedia("(hover: hover)").matches) return;
       const element = localRef.current;
       if (!element) return;
 
@@ -287,26 +286,28 @@ export function CinematicFooter({
       }
     }, wrapperRef);
 
-    // Auto-refresh ScrollTrigger when page height changes
-    const refreshST = () => ScrollTrigger.refresh();
-    const t1 = setTimeout(refreshST, 250);
-    const t2 = setTimeout(refreshST, 800);
-    const t3 = setTimeout(refreshST, 1800);
+    // Debounced ScrollTrigger refresh when page height changes (e.g. dynamic sections)
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 150);
+    };
 
-    const resizeObserver = new ResizeObserver(() => {
-      ScrollTrigger.refresh();
-    });
+    const t1 = setTimeout(() => ScrollTrigger.refresh(), 400);
+
+    const resizeObserver = new ResizeObserver(scheduleRefresh);
     if (document.body) {
       resizeObserver.observe(document.body);
     }
 
-    window.addEventListener("resize", refreshST);
+    window.addEventListener("resize", scheduleRefresh, { passive: true });
 
     return () => {
       clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      window.removeEventListener("resize", refreshST);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      window.removeEventListener("resize", scheduleRefresh);
       resizeObserver.disconnect();
       ctx.revert();
     };

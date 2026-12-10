@@ -57,7 +57,7 @@
   --color-foreground: var(--color-text-primary);
   --color-muted-foreground: var(--color-text-secondary);
 
-  --font-sans: "General Sans", Inter, system-ui, sans-serif;
+  --font-sans: "General Sans", "Plus Jakarta Sans", Inter, system-ui, sans-serif;
   
   --animate-marquee: marquee 40s linear infinite;
 }
@@ -65,13 +65,6 @@
 @keyframes marquee {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
-}
-
-/* General Sans from Fontshare */
-@font-face {
-  font-family: "General Sans";
-  src: url("https://api.fontshare.com/v2/css?f[]=general-sans@700,600,500,400&display=swap");
-  font-display: swap;
 }
 
 html {
@@ -85,7 +78,7 @@ html[data-theme="light"], html.light {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "General Sans", Inter, system-ui, sans-serif;
+  font-family: "General Sans", "Plus Jakarta Sans", Inter, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

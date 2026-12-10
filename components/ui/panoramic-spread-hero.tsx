@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   motion,
@@ -221,11 +222,13 @@ function GalleryCard({
           {/* Polaroid-style aesthetic frame */}
           <div className="relative h-full w-full overflow-hidden rounded-sm bg-neutral-900">
             <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-500 z-10 pointer-events-none" />
-            <img
+            <Image
               src={item.src}
               alt={item.alt}
+              fill
+              sizes="(max-width: 768px) 38vw, 21vw"
               draggable={false}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              className="object-cover transition-transform duration-700 group-hover:scale-105"
             />
           </div>
           {/* Caption underneath */}

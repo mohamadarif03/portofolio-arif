@@ -294,6 +294,7 @@ export default function CertificationsPage() {
                 src={selectedCert.image}
                 alt={selectedCert.title}
                 fill
+                sizes="(max-width: 768px) 100vw, 896px"
                 className="object-contain p-2 sm:p-4"
               />
             </div>
