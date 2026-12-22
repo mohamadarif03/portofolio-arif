@@ -299,7 +299,7 @@ export default function Home() {
           >
             <StatItem value={3} label={<>Years<br/>Experience</>} orientation="vertical" />
             <StatItem value={15} label={<>Projects<br/>Completed</>} orientation="vertical" />
-            <StatItem value={23} label={<>Certificates<br/>Achieved</>} orientation="vertical" />
+            <StatItem value={24} label={<>Certificates<br/>Achieved</>} orientation="vertical" />
           </motion.div>
         </div>
 
@@ -315,7 +315,7 @@ export default function Home() {
         <motion.div variants={statsContainerVariants} className="hidden lg:flex absolute left-8 md:left-16 lg:left-24 top-1/2 -translate-y-1/2 flex-col gap-10 z-10 pointer-events-auto">
           <StatItem value={3} label={<>Years<br/>Experience</>} />
           <StatItem value={15} label={<>Projects<br/>Completed</>} />
-          <StatItem value={23} label={<>Certificates<br/>Achieved</>} />
+          <StatItem value={24} label={<>Certificates<br/>Achieved</>} />
         </motion.div>
 
         {/* 7b. Desktop Right Text (lg+) */}

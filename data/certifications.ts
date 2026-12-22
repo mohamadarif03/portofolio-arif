@@ -118,6 +118,18 @@ export const CERTIFICATES: Certificate[] = [
 
   // ── ACHIEVEMENTS & COMPETITIONS ──────────────────────────────────────────
   {
+    title: "Juara 1 Web Design National IT Competition - INVOFEST 2026",
+    issuer: "HIMAPRODI D4TI Universitas Harkat Negeri",
+    image: "/certificate/achivement/invofest_2026.webp",
+    category: "Achievement",
+    date: "19 November 2026",
+    credentialId: "070.23/HIMAPRODI TI.KMHARKAT/XI/2026",
+    skills: ["Web Design", "UI/UX Design", "Responsive Design", "Creative Layout"],
+    description:
+      "Meraih Juara 1 National IT Competition 'Web Design' Kategori Mahasiswa pada Informatics Vocational Festival (INVOFEST) 2026 yang diselenggarakan oleh Himpunan Mahasiswa Program Studi D4 Teknik Informatika (HIMAPRODI D4TI) Universitas Harkat Negeri di Tegal.",
+    level: "Nasional",
+  },
+  {
     title: "Juara 2 Web Development - GTNIC 2026",
     issuer: "Garda Tech",
     image: "/certificate/achivement/gtnic_2026.webp",
