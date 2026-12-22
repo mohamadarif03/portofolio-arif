@@ -19,10 +19,10 @@ const testimonials = [
     company: "Python • Scikit-Learn • PyTorch • Data Science",
   },
   {
-    quote: "Consistently delivering high-impact solutions under pressure, earning 11+ IT competition awards during my university journey.",
-    author: "11+ IT Competition Winner",
+    quote: "Consistently delivering high-impact solutions under pressure, earning 13+ IT competition awards during my university journey.",
+    author: "13+ IT Competition Winner",
     role: "Awarded across Web Development, Software Engineering, and Data",
-    company: "11+ IT Competitions Won in College",
+    company: "13+ IT Competitions Won in College",
   },
 ]
 
